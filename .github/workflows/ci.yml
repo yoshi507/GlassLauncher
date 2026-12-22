@@ -16,7 +16,7 @@ jobs:
           if grep -RniE 'demo mode|sample data|simulated|fake data' app/src/main/java; then exit 1; fi
           echo "clean: no demo/fake data"
       - name: Unit tests + debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+        run: chmod +x gradlew && ./gradlew testDebugUnitTest assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: glasslauncher-debug, path: app/build/outputs/apk/debug/*.apk }
   emulator:
@@ -31,7 +31,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - name: Build debug APK
-        run: ./gradlew assembleDebug
+        run: chmod +x gradlew && ./gradlew assembleDebug
       - name: Emulator smoke (install, set home, launch, drawer, install-over)
         uses: reactivecircus/android-emulator-runner@v2
         with:

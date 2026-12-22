@@ -23,7 +23,7 @@ jobs:
           GLASS_STORE_PASSWORD: ${{ secrets.GLASS_STORE_PASSWORD }}
           GLASS_KEY_ALIAS: ${{ secrets.GLASS_KEY_ALIAS }}
           GLASS_KEY_PASSWORD: ${{ secrets.GLASS_KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
+        run: chmod +x gradlew && ./gradlew testDebugUnitTest assembleRelease --stacktrace
       - name: Package + verify signature
         run: |
           cp app/build/outputs/apk/release/app-release.apk "GlassLauncher-${GITHUB_REF_NAME}.apk"
