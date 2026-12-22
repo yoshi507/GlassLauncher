@@ -92,7 +92,7 @@ fun AppCell(
             Box(
                 Modifier.size(settings.iconSize.dp)
                     .clip(shapeFor(settings.iconShape, settings.iconSize))
-                    .background(Color.White.copy(alpha = if (dark) 0.14f else 0.35f)),
+                    .background(Color.White.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center
             ) {
                 if (icon != null) Image(icon, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

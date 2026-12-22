@@ -39,6 +39,8 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUpOrCanceled
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -353,6 +355,25 @@ fun HomeScreen(
                 if (settings.doubleTapLock && !LockBridge.lock())
                     Toast.makeText(ctx, "Enable GlassLauncher accessibility to lock on double-tap", Toast.LENGTH_LONG).show()
             })
+        }
+        .pointerInput(settings.swipeDownNotifications) {
+            // Observe (don't consume) vertical swipes anywhere on home, incl. over the grid
+            awaitPointerEventScope {
+                while (true) {
+                    val down = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        .changes.firstOrNull { it.changedToDown() } ?: continue
+                    val startY = down.position.y; var lastY = startY; var up = false
+                    while (!up) {
+                        val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        lastY = ch.position.y
+                        if (ch.changedToUpOrCanceled()) up = true
+                    }
+                    val dy = lastY - startY
+                    if (dy < -160f) drawerOpen = true
+                    else if (dy > 220f && settings.swipeDownNotifications) expandNotifications(ctx)
+                }
+            }
         }
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
