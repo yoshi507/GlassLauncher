@@ -23,6 +23,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -294,6 +296,7 @@ fun Onboarding(settings: Settings, dark: Boolean, onPreset: (Preset) -> Unit, on
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     activity: MainActivity?, widgetHost: AppWidgetHost?, settings: Settings, layout: Layout,
@@ -558,6 +561,7 @@ fun SearchPill(settings: Settings, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WidgetView(host: AppWidgetHost?, item: HomeItem.WidgetItem, settings: Settings, onLongClick: () -> Unit) {
     val ctx = LocalContext.current
