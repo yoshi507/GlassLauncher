@@ -650,11 +650,11 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
             pairs.mapNotNull { p -> base.firstOrNull { it.key == p.first } }
         }
     }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.55f))
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.88f))
         .pointerInput(Unit){ detectVerticalDragGestures(onDragEnd={}, onVerticalDrag={c,a-> if(a>40f){onClose();c.consume()} }) }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal=16.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically, modifier=Modifier.padding(top=10.dp)) {
-                OutlinedTextField(query,{query=it},Modifier.weight(1f),placeholder={Text("Search apps, contacts, web…")},
+                OutlinedTextField(query,{query=it},Modifier.weight(1f),placeholder={Text("Search apps…",maxLines=1)},
                     leadingIcon={Icon(Icons.Default.Search,null,tint=Color.White)},singleLine=true,
                     shape=RoundedCornerShape(50),
                     colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,
