@@ -281,7 +281,8 @@ fun Onboarding(settings: Settings, dark: Boolean, onPreset: (Preset) -> Unit, on
                 Presets.all.chunked(2).forEach { row ->
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         row.forEach { p ->
-                            FilterChip(selected=settings.presetId==p.id, onClick={onPreset(p)}, label={Text(p.name)})
+                            FilterChip(selected=settings.presetId==p.id, onClick={onPreset(p)}, label={Text(p.name)},
+                                colors=FilterChipDefaults.filterChipColors(labelColor=Color.White, selectedLabelColor=Color.White, selectedContainerColor=Color(settings.accent)))
                         }
                     }
                 }
@@ -643,7 +644,7 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
                 IconButton(onClick=onClose){ Icon(Icons.Default.Close,"Close",tint=Color.White) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=10.dp), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                categories.forEach { c -> FilterChip(selected=tab==c,onClick={tab=c},label={Text(c)}) }
+                categories.forEach { c -> FilterChip(selected=tab==c,onClick={tab=c},label={Text(c)},colors=FilterChipDefaults.filterChipColors(labelColor=Color.White,selectedLabelColor=Color.White,selectedContainerColor=Color(settings.accent))) }
             }
             if (query.isNotBlank()) {
                 Column {

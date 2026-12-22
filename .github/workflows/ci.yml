@@ -47,6 +47,9 @@ jobs:
             adb shell am start -n com.yoshi507.glasslauncher/.MainActivity
             sleep 6
             adb shell dumpsys activity activities | grep -i glasslauncher | head -5
+            adb exec-out screencap -p > onboarding.png
+            adb shell input tap 540 1610
+            sleep 2
             adb exec-out screencap -p > home.png
             adb shell input swipe 540 1800 540 700 300
             sleep 3
