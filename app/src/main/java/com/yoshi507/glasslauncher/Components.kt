@@ -181,7 +181,11 @@ fun FolderCell(folder: HomeItem.FolderItem, appsByKey: Map<String,AppInfo>, sett
 
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, alpha: Float = 0.35f, radius: Int = 28, dark: Boolean = true, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(radius.dp))
-        .background(if (dark) Color.White.copy(alpha=alpha*0.55f) else Color.White.copy(alpha=alpha))
-        .border(0.7.dp, Color.White.copy(alpha=0.35f), RoundedCornerShape(radius.dp)), content = content)
+    if (alpha <= 0.01f) {
+        Box(modifier, content = content)
+    } else {
+        Box(modifier.clip(RoundedCornerShape(radius.dp))
+            .background(if (dark) Color.White.copy(alpha=alpha*0.55f) else Color.White.copy(alpha=alpha))
+            .border(0.7.dp, Color.White.copy(alpha=0.35f), RoundedCornerShape(radius.dp)), content = content)
+    }
 }

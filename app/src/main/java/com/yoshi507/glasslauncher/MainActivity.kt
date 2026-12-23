@@ -158,7 +158,7 @@ fun defaultLayout(apps: List<AppInfo>, settings: Settings): Layout {
         // Samsung / Pixel / HyperOS / OxygenOS / ColorOS drawer mode:
         // only favourites on Home, everything else behind swipe-up.
         val favourites = (picked.filter { it.key !in dockKeys } + rest).distinctBy { it.key }
-            .take((settings.cols * 3).coerceAtMost(12))
+            .take((settings.cols * 2).coerceAtMost(10))
         layout.pages.add(favourites.map { HomeItem.AppItem(it.key) }.toMutableList())
     }
     return layout
@@ -662,9 +662,9 @@ fun HomeScreen(
     }
 }
 
-@Composable fun MenuRow(text: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick=onClick).padding(vertical=10.dp, horizontal=4.dp)) {
-        Text(text, fontSize=15.sp, maxLines=1)
+@Composable fun MenuRow(text: String, color: Color = Color.Unspecified, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick=onClick).padding(vertical=7.dp, horizontal=4.dp)) {
+        Text(text, fontSize=15.sp, maxLines=1, color=color)
     }
 }
 
@@ -677,7 +677,7 @@ fun CompactMenuDialog(title: String, anchor: Offset, onDismiss: () -> Unit,
     val config = LocalConfiguration.current
     val density = LocalDensity.current
     val screenW = config.screenWidthDp; val screenH = config.screenHeightDp
-    val menuW = 300
+    val menuW = 288
     val maxH = (screenH * 0.6f).toInt()
     val anchorX = with(density) { anchor.x.toDp().value }
     val anchorY = with(density) { anchor.y.toDp().value }
@@ -744,10 +744,10 @@ fun ClockHeader(settings: Settings, now: Date) {
 
 @Composable
 fun SearchPill(settings: Settings, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal=42.dp, vertical=6.dp)
+    Box(Modifier.fillMaxWidth().padding(horizontal=118.dp, vertical=5.dp)
         .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha=.32f))
         .border(.7.dp, Color.White.copy(.35f), RoundedCornerShape(50))
-        .clickable(onClick=onClick).padding(vertical=9.dp), contentAlignment=Alignment.Center) {
+        .clickable(onClick=onClick).padding(vertical=6.dp), contentAlignment=Alignment.Center) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             Icon(Icons.Default.Search, null, tint=Color.White, modifier=Modifier.size(17.dp))
             Spacer(Modifier.width(6.dp)); Text("Search", color=Color.White, fontSize=14.sp)
@@ -812,7 +812,7 @@ fun AppLibrary(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: 
         Text("App Library", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-            placeholder = { Text("Search", maxLines = 1) },
+            placeholder = { Text("Search", maxLines = 1, color = Color.White.copy(.55f)) },
             leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.White) }, singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
@@ -972,9 +972,9 @@ fun ShelfPanel(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: 
         Spacer(Modifier.height(14.dp))
         GlassCard(Modifier.fillMaxWidth(), alpha = .35f, radius = 24, dark = dark) {
             Column(Modifier.padding(8.dp)) {
-                MenuRow("Add widget") { onWidgets() }
-                MenuRow("Wallpaper") { onWallpaper() }
-                MenuRow("Launcher settings") { onSettings() }
+                MenuRow("Add widget", color = Color.White) { onWidgets() }
+                MenuRow("Wallpaper", color = Color.White) { onWallpaper() }
+                MenuRow("Launcher settings", color = Color.White) { onSettings() }
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -1021,7 +1021,7 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
         "spotlight" -> "Search apps, contacts, web"
         else -> "Search apps…"
     }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.88f))
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.97f))
         .pointerInput(Unit){ detectVerticalDragGestures(onDragEnd={}, onVerticalDrag={c,a-> if(a>40f){onClose();c.consume()} }) }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal=16.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically, modifier=Modifier.padding(top=10.dp)) {
@@ -1029,7 +1029,7 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
                 IconButton(onClick=onSettings){ Icon(Icons.Default.Settings,"Settings",tint=Color.White) }
                 IconButton(onClick=onClose){ Icon(Icons.Default.Close,"Close",tint=Color.White) }
             }
-            OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text(searchHint,maxLines=1)},
+            OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text(searchHint,maxLines=1,color=Color.White.copy(.55f))},
                 leadingIcon={Icon(Icons.Default.Search,null,tint=Color.White)},singleLine=true,
                 shape=RoundedCornerShape(50),
                 colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,
