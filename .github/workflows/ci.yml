@@ -35,7 +35,7 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - name: Build debug APK
         run: chmod +x gradlew && ./gradlew assembleDebug
-      - name: Emulator smoke (install, set home, launch, drawer, install-over)
+      - name: Emulator smoke (install, set home, every preset, compact menu, install-over)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -53,9 +53,29 @@ jobs:
             adb shell input tap 540 1610
             sleep 2
             adb exec-out screencap -p > home.png
-            adb shell input swipe 540 1800 540 700 300
-            sleep 3
-            adb exec-out screencap -p > drawer.png
+            for preset in apple samsung redmi pixel oneplus oppo; do
+              adb shell am force-stop com.yoshi507.glasslauncher
+              adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset $preset
+              sleep 4
+              adb exec-out screencap -p > preset-$preset-home.png
+              adb shell am force-stop com.yoshi507.glasslauncher
+              if [ "$preset" = "apple" ]; then open=library; else open=drawer; fi
+              adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset $preset --es open $open
+              sleep 4
+              adb exec-out screencap -p > preset-$preset-apps.png
+            done
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset oneplus --es open shelf
+            sleep 4
+            adb exec-out screencap -p > preset-oneplus-shelf.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset apple --es open spotlight
+            sleep 4
+            adb exec-out screencap -p > preset-apple-spotlight.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset apple --es open menu
+            sleep 4
+            adb exec-out screencap -p > compact-menu.png
             adb shell input keyevent 4
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -n com.yoshi507.glasslauncher/.MainActivity

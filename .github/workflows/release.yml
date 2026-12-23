@@ -31,11 +31,54 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
           "$APKSIGNER" verify --print-certs "GlassLauncher-${GITHUB_REF_NAME}.apk"
           ls -la GlassLauncher-*
+      - uses: actions/upload-artifact@v4
+        with: { name: release-apk, path: "GlassLauncher-*.apk*" }
+  install-over:
+    needs: release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release-apk }
+      - name: Download previous release v0.1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v0.1.0 --repo yoshi507/GlassLauncher --pattern "*.apk" --dir prev
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Install v0.1.0 then install new APK over it (same signing key)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            ls -la prev GlassLauncher-*.apk
+            adb install prev/*.apk
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity
+            sleep 5
+            adb install -r GlassLauncher-*.apk
+            adb shell dumpsys package com.yoshi507.glasslauncher | grep -E "versionName|versionCode" | head -4
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset apple
+            sleep 5
+            adb exec-out screencap -p > install-over-home.png
+            adb shell pidof com.yoshi507.glasslauncher
+            echo "INSTALL_OVER_OK"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: install-over-screenshot, path: "*.png", if-no-files-found: ignore }
+  publish:
+    needs: install-over
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release-apk }
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" GlassLauncher-*.apk GlassLauncher-*.sha256 \
+          gh release create "$GITHUB_REF_NAME" --repo yoshi507/GlassLauncher GlassLauncher-*.apk GlassLauncher-*.sha256 \
             --title "GlassLauncher $GITHUB_REF_NAME" \
-            --notes "Feature-packed, extremely customisable Android launcher. Apple Glass look out of the box, with Samsung One UI, Redmi HyperOS, Google Pixel, OnePlus OxygenOS and Oppo ColorOS presets. Install the APK, open GlassLauncher, tap Set as default launcher. Candidate until confirmed on a real Samsung S23+." \
-            || gh release upload "$GITHUB_REF_NAME" GlassLauncher-*.apk GlassLauncher-*.sha256 --clobber
+            --notes "v0.2.0: presets now behave like the real phones. Apple Glass: all apps on home pages, App Library past the last page, swipe down Search, jiggle edit mode. Samsung: sparse home, swipe up Apps screen with Finder. Redmi/OnePlus: categorised drawer (OnePlus also Shelf). Pixel: At a Glance + bottom search bar + alphabetical all-apps. Oppo: drawer mode or standard all-apps. Long-press menu is now a compact popup near the icon, not a full-screen sheet. Installs over v0.1.0 (same signing key). Candidate until confirmed on a real Samsung S23+." \
+            || gh release upload "$GITHUB_REF_NAME" --repo yoshi507/GlassLauncher GlassLauncher-*.apk GlassLauncher-*.sha256 --clobber
