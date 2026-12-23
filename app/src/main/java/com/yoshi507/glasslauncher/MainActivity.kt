@@ -556,12 +556,12 @@ fun HomeScreen(
                         when (item) {
                             is HomeItem.AppItem -> appsByKey[item.key]?.let { app ->
                                 AppCell(app, settings, badges[app.packageName] ?: 0, dark,
-                                    showLabel = settings.dockLabels,
+                                    showLabel = settings.dockLabels, isDock = true,
                                     onClick = { launch(app) }, onLongClick = { menuApp = app },
                                     onDragCells = { dx, _ -> moveItem(0, index, dx, 0, dock=true) },
                                     onLongClickAt = { at -> menuAnchor = at; menuApp = app })
                             }
-                            is HomeItem.FolderItem -> FolderCell(item, appsByKey, settings, dark,
+                            is HomeItem.FolderItem -> FolderCell(item, appsByKey, settings, dark, isDock = true,
                                 onClick={openFolder=item}, onLongClick={menuFolder=item},
                                 onLongClickAt={ at -> menuAnchor = at; menuFolder = item })
                             is HomeItem.WidgetItem -> { }
@@ -855,7 +855,8 @@ fun AppLibrary(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: 
                     items(byCategory[category] ?: emptyList(), key = { it.key }) { app ->
                         AppCell(app, settings, badges[app.packageName] ?: 0, dark,
                             onClick = { onLaunch(app) }, onLongClick = {},
-                            onLongClickAt = { at -> onLongClickAt(app, at) })
+                            onLongClickAt = { at -> onLongClickAt(app, at) },
+                            columns = 4, labelMaxLines = 2)
                     }
                 }
             }
@@ -892,7 +893,7 @@ fun LibraryCard(name: String, catApps: List<AppInfo>, settings: Settings, dark: 
         .clickable(onClick = onOpen).padding(14.dp)) {
         Text(name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
         Spacer(Modifier.height(8.dp))
-        val mini = Settings.fromJson(settings.toJson()).apply { iconSize = 44; showLabels = false }
+        val mini = Settings.fromJson(settings.toJson()).apply { iconSize = 40; showLabels = false }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (r in 0..1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (c in 0..1) {
@@ -911,7 +912,7 @@ fun LibraryCard(name: String, catApps: List<AppInfo>, settings: Settings, dark: 
 @Composable
 fun AppListRow(app: AppInfo, settings: Settings, dark: Boolean,
                onLaunch: (AppInfo) -> Unit, onLongClickAt: (AppInfo, Offset) -> Unit) {
-    val mini = remember(settings.iconShape) { Settings.fromJson(settings.toJson()).apply { iconSize = 44; showLabels = false } }
+    val mini = remember(settings.iconShape) { Settings.fromJson(settings.toJson()).apply { iconSize = 40; showLabels = false } }
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         AppCell(app, mini, 0, dark, showLabel = false,
             onClick = { onLaunch(app) }, onLongClick = {},
@@ -960,7 +961,7 @@ fun ShelfPanel(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: 
                 rowApps.forEach { app ->
                     AppCell(app, settings, badges[app.packageName] ?: 0, dark,
                         onClick = { onLaunch(app) }, onLongClick = {},
-                        onLongClickAt = { at -> onLongClickAt(app, at) })
+                        onLongClickAt = { at -> onLongClickAt(app, at) }, columns = 4)
                 }
             }
         }
@@ -1080,7 +1081,7 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
                             contentPadding=PaddingValues(vertical=12.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
                             items(pages[pg], key={it.key}) { app ->
                                 AppCell(app,settings,badges[app.packageName]?:0,dark,onClick={onLaunch(app)},
-                                    onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)})
+                                    onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)}, labelMaxLines=2)
                             }
                         }
                     }
@@ -1100,7 +1101,7 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
                                 Text("Suggested apps", color=Color.White.copy(.75f), fontWeight=FontWeight.Bold) }
                             items(suggested, key={"sug-"+it.key}) { app ->
                                 AppCell(app,settings,badges[app.packageName]?:0,dark,onClick={onLaunch(app)},
-                                    onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)})
+                                    onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)}, labelMaxLines=2)
                             }
                             item(span={GridItemSpan(maxLineSpan)}) {
                                 Text("All apps", color=Color.White.copy(.75f), fontWeight=FontWeight.Bold,
@@ -1108,7 +1109,7 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
                         }
                         items(shown, key={it.key}) { app ->
                             AppCell(app,settings,badges[app.packageName]?:0,dark,onClick={onLaunch(app)},
-                                onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)})
+                                onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)}, labelMaxLines=2)
                         }
                     }
                 }
@@ -1117,7 +1118,7 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
                         contentPadding=PaddingValues(vertical=10.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         items(shown, key={it.key}) { app ->
                             AppCell(app,settings,badges[app.packageName]?:0,dark,onClick={onLaunch(app)},
-                                onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)})
+                                onLongClick={onLongClick(app)}, onLongClickAt={at->onLongClickAt(app,at)}, labelMaxLines=2)
                         }
                     }
                 }
@@ -1143,7 +1144,7 @@ fun FolderOverlay(folder: HomeItem.FolderItem, appsByKey: Map<String,AppInfo>, s
                 if (folderApps.isEmpty()) Text("Empty folder. Long-press an app → Add to folder.",color=Color.White.copy(.8f))
                 LazyVerticalGrid(columns=GridCells.Fixed(4), modifier=Modifier.heightIn(max=340.dp)) {
                     items(folderApps,key={it.key}) { app ->
-                        AppCell(app,settings,0,dark,onClick={onLaunch(app)},onLongClick={onRemoveApp(app)})
+                        AppCell(app,settings,0,dark,onClick={onLaunch(app)},onLongClick={onRemoveApp(app)},columns=4,labelMaxLines=2)
                     }
                 }
                 Text("Long-press an app here to remove it from the folder",color=Color.White.copy(.6f),fontSize=12.sp)

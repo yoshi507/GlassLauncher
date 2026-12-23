@@ -44,7 +44,7 @@ fun SettingsScreen(
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, "Back", tint = fg) }
             Column { Text("GlassLauncher", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("v0.2.0 · extremely customisable", color = fg.copy(alpha=.6f), fontSize = 13.sp) }
+                Text("v1.0.0 · extremely customisable", color = fg.copy(alpha=.6f), fontSize = 13.sp) }
         }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal=16.dp),
             placeholder = { Text("Search settings") }, leadingIcon = { Icon(Icons.Default.Search,null) },
@@ -90,7 +90,7 @@ fun SettingsScreen(
                     SliderRow("Columns", settings.cols.toFloat(), 3f, 7f, fg) { update{cols=it.toInt()} }
                     SliderRow("Rows", settings.rows.toFloat(), 4f, 8f, fg) { update{rows=it.toInt()} }
                     SliderRow("Dock icons", settings.dockCount.toFloat(), 3f, 6f, fg) { update{dockCount=it.toInt()} }
-                    SliderRow("Icon size", settings.iconSize.toFloat(), 44f, 84f, fg) { update{iconSize=it.toInt()} }
+                    SliderRow("Icon size", settings.iconSize.toFloat(), 40f, 64f, fg) { update{iconSize=it.toInt()} }
                     SliderRow("Label size", settings.labelSize.toFloat(), 9f, 18f, fg) { update{labelSize=it.toInt()} }
                     SliderRow("Font scale", settings.fontScale, 0.8f, 1.4f, fg) { update{fontScale=it} }
                     Text("Icon shape",color=fg,fontWeight=FontWeight.SemiBold)
@@ -169,7 +169,7 @@ fun SettingsScreen(
             }
             if (match("about privacy permissions")) item {
                 Section("About & privacy", fg) {
-                    Text("GlassLauncher v0.2.0 — free, open source (MIT), no ads, no tracking, no accounts.\n\nPermissions are optional and explained: notification access only counts badges, accessibility only locks on double-tap, contacts only powers search results you type. Layouts stay on your phone unless you export a backup.",color=fg.copy(.75f),fontSize=13.sp)
+                    Text("GlassLauncher v1.0.0 — free, open source (MIT), no ads, no tracking, no accounts.\n\nPermissions are optional and explained: notification access only counts badges, accessibility only locks on double-tap, contacts only powers search results you type. Layouts stay on your phone unless you export a backup.",color=fg.copy(.75f),fontSize=13.sp)
                 }
             }
         }

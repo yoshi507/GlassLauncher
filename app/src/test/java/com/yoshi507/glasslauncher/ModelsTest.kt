@@ -76,4 +76,51 @@ class ModelsTest {
         assertEquals("Communication", categoryFor("com.whatsapp","WhatsApp"))
         assertEquals("Other", categoryFor("com.example.thing","Thing"))
     }
+
+    @Test fun presetIconSizesFitTheirGrids() {
+        // S23+ is ~411dp wide. Every preset icon must leave clear space between neighbours.
+        for (preset in Presets.all) {
+            val cell = (411 - 28) / preset.cols
+            assertTrue("${preset.id} icon ${preset.iconSize} too big for cell $cell",
+                preset.iconSize <= cell - 20)
+            assertEquals(preset.iconSize,
+                effectiveIconSizeDp(preset.iconSize, preset.cols, 411))
+        }
+        assertEquals(52, Presets.pixel.iconSize)
+        assertEquals(5, Presets.pixel.cols)
+    }
+    @Test fun iconSizeIsCappedSoNeighboursNeverTouch() {
+        // Old Pixel default (58dp in 5 columns) and a maxed-out slider both get capped.
+        assertTrue(effectiveIconSizeDp(58, 5, 411) <= 56)
+        assertTrue(effectiveIconSizeDp(84, 5, 411) <= 56)
+        assertTrue(effectiveIconSizeDp(84, 4, 411) <= 64)
+        assertEquals(52, effectiveIconSizeDp(52, 5, 411))
+        assertEquals(40, effectiveIconSizeDp(40, 4, 411))
+    }
+    @Test fun dockIconsAreSmallerAndFit() {
+        assertTrue(dockIconSizeDp(58, 5, 411) <= 54)
+        assertTrue(dockIconSizeDp(64, 4, 411) <= 54)
+        assertEquals(52, dockIconSizeDp(52, 5, 411))
+    }
+    @Test fun labelsGetFullCellWidth() {
+        assertTrue(labelWidthDp(5, 411) >= 70)
+        assertTrue(labelWidthDp(4, 411) >= 90)
+        assertEquals(11, effectiveLabelSizeSp(12, 5))
+        assertEquals(12, effectiveLabelSizeSp(12, 4))
+    }
+    @Test fun preV1SettingsShrinkToCorrectedIconSize() {
+        // Oliver's v0.2.0 Pixel settings: 58dp icons, 12sp labels, no sizing marker.
+        val old = org.json.JSONObject()
+            .put("presetId", "pixel").put("cols", 5).put("iconSize", 58).put("labelSize", 12)
+        val migrated = Settings.fromJson(old)
+        assertEquals(52, migrated.iconSize)
+        assertEquals(11, migrated.labelSize)
+        assertEquals(1, migrated.iconSizingVersion)
+        // A size chosen after v1 (marker present) is respected.
+        val chosen = Settings.fromJson(org.json.JSONObject()
+            .put("presetId", "pixel").put("iconSize", 60).put("iconSizingVersion", 1))
+        assertEquals(60, chosen.iconSize)
+        // Round-trip keeps the marker so migration runs only once.
+        assertEquals(1, Settings.fromJson(migrated.toJson()).iconSizingVersion)
+    }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,8 +66,12 @@ fun AppCell(
     onClick: () -> Unit, onLongClick: () -> Unit,
     onDragCells: ((Int,Int) -> Unit)? = null,
     onLongClickAt: ((Offset) -> Unit)? = null,
-    editMode: Boolean = false, onRemoveFromHome: (() -> Unit)? = null
+    editMode: Boolean = false, onRemoveFromHome: (() -> Unit)? = null,
+    columns: Int = settings.cols, isDock: Boolean = false, labelMaxLines: Int = 1
 ) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val iconDp = if (isDock) dockIconSizeDp(settings.iconSize, settings.dockCount, screenWidthDp)
+                 else effectiveIconSizeDp(settings.iconSize, columns, screenWidthDp)
     var center by remember { mutableStateOf(Offset.Zero) }
     val wiggle = if (editMode) {
         val tr = rememberInfiniteTransition(label = "jiggle")
@@ -94,7 +99,7 @@ fun AppCell(
                     detectDragGesturesAfterLongPress(
                         onDragStart = { dragging = true },
                         onDragEnd = {
-                            val cellW = 84f; val cellH = 96f
+                            val cellW = labelWidthDp(columns, screenWidthDp).toFloat(); val cellH = (iconDp + 38).toFloat()
                             val dx = (drag.x / cellW).toInt(); val dy = (drag.y / cellH).toInt()
                             drag = Offset.Zero; dragging = false
                             if (dx == 0 && dy == 0) fireLongClick() else onDragCells(dx, dy)
@@ -108,12 +113,12 @@ fun AppCell(
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
             Box(
-                Modifier.size(settings.iconSize.dp)
-                    .clip(shapeFor(settings.iconShape, settings.iconSize))
+                Modifier.size(iconDp.dp)
+                    .clip(shapeFor(settings.iconShape, iconDp))
                     .background(Color.White.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center
             ) {
-                if (icon != null) Image(icon, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                if (icon != null) Image(icon, label, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Text(label.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 24.sp)
             }
             if (editMode && onRemoveFromHome != null) {
@@ -133,9 +138,11 @@ fun AppCell(
         }
         if (showLabel) {
             Spacer(Modifier.height(3.dp))
-            Text(label, color = Color.White, fontSize = (settings.labelSize * settings.fontScale).sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                modifier = Modifier.width((settings.iconSize + 22).dp))
+            Text(label, color = Color.White,
+                fontSize = (effectiveLabelSizeSp(settings.labelSize, columns) * settings.fontScale).sp,
+                lineHeight = (effectiveLabelSizeSp(settings.labelSize, columns) * settings.fontScale * 1.15f).sp,
+                maxLines = labelMaxLines, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                modifier = Modifier.width(labelWidthDp(columns, screenWidthDp).dp))
         }
     }
 }
@@ -144,7 +151,11 @@ fun AppCell(
 @Composable
 fun FolderCell(folder: HomeItem.FolderItem, appsByKey: Map<String,AppInfo>, settings: Settings, dark: Boolean,
                onClick: () -> Unit, onLongClick: () -> Unit, onDragCells: ((Int,Int)->Unit)? = null,
-               onLongClickAt: ((Offset) -> Unit)? = null) {
+               onLongClickAt: ((Offset) -> Unit)? = null,
+               columns: Int = settings.cols, isDock: Boolean = false) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val iconDp = if (isDock) dockIconSizeDp(settings.iconSize, settings.dockCount, screenWidthDp)
+                 else effectiveIconSizeDp(settings.iconSize, columns, screenWidthDp)
     var center by remember { mutableStateOf(Offset.Zero) }
     fun fireLongClick() { if (onLongClickAt != null) onLongClickAt(center) else onLongClick() }
     var drag by remember { mutableStateOf(Offset.Zero) }; var dragging by remember { mutableStateOf(false) }
@@ -156,26 +167,26 @@ fun FolderCell(folder: HomeItem.FolderItem, appsByKey: Map<String,AppInfo>, sett
             .pointerInput(folder.name, settings.lockLayout) {
                 if (onDragCells != null && !settings.lockLayout) detectDragGesturesAfterLongPress(
                     onDragStart={dragging=true},
-                    onDragEnd={ val dx=(drag.x/84f).toInt(); val dy=(drag.y/96f).toInt(); drag=Offset.Zero; dragging=false
+                    onDragEnd={ val dx=(drag.x/labelWidthDp(columns,screenWidthDp)).toInt(); val dy=(drag.y/(iconDp+38)).toInt(); drag=Offset.Zero; dragging=false
                         if(dx==0&&dy==0) fireLongClick() else onDragCells(dx,dy) },
                     onDragCancel={drag=Offset.Zero;dragging=false},
                     onDrag={c,a->c.consume();drag+=Offset(a.x/density,a.y/density)})
             }.padding(vertical=4.dp)) {
-        Box(Modifier.size(settings.iconSize.dp).clip(shapeFor(settings.iconShape,settings.iconSize))
-            .background(Color.White.copy(alpha=if(dark)0.28f else 0.45f)).padding(7.dp)) {
+        Box(Modifier.size(iconDp.dp).clip(shapeFor(settings.iconShape,iconDp))
+            .background(Color.White.copy(alpha=if(dark)0.28f else 0.45f)).padding(6.dp)) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                 for (r in 0..1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     for (c in 0..1) {
                         val app = folder.apps.getOrNull(r*2+c)?.let { appsByKey[it] }
-                        Box(Modifier.size((settings.iconSize/2-9).dp).clip(shapeFor(settings.iconShape,settings.iconSize/2))) {
-                            if (app != null) { val ic = rememberAppIcon(app,settings); if(ic!=null) Image(ic,app.label,Modifier.fillMaxSize(),contentScale=ContentScale.Crop) }
+                        Box(Modifier.size(((iconDp-18)/2).coerceAtLeast(14).dp).clip(shapeFor(settings.iconShape,iconDp/2))) {
+                            if (app != null) { val ic = rememberAppIcon(app,settings); if(ic!=null) Image(ic,app.label,Modifier.fillMaxSize(),contentScale=ContentScale.Fit) }
                         }
                     }
                 }
             }
         }
         if (settings.showLabels) { Spacer(Modifier.height(3.dp))
-            Text(folder.name,color=Color.White,fontSize=(settings.labelSize*settings.fontScale).sp,maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center,modifier=Modifier.width((settings.iconSize+22).dp)) }
+            Text(folder.name,color=Color.White,fontSize=(effectiveLabelSizeSp(settings.labelSize,columns)*settings.fontScale).sp,maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center,modifier=Modifier.width(labelWidthDp(columns,screenWidthDp).dp)) }
     }
 }
 

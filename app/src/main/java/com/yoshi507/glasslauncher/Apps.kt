@@ -6,7 +6,6 @@ import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Process
@@ -114,7 +113,7 @@ object AppRepository {
                     val id = res.getIdentifier(name,"drawable",iconPack)
                     if (id != 0) {
                         @Suppress("DEPRECATION") val d = res.getDrawable(id)
-                        if (d != null) return drawableToBitmap(d, sizePx).asImageBitmap()
+                        if (d != null) return drawableToBitmap(d, sizePx, legacyInsetFraction = 0f).asImageBitmap()
                     }
                 }
             }
@@ -123,17 +122,46 @@ object AppRepository {
         } catch (e: Exception) { return null }
     }
 
-    fun drawableToBitmap(d: Drawable, size: Int): Bitmap {
-        if (d is BitmapDrawable && d.bitmap != null && d.bitmap.width >= size/2)
-            return Bitmap.createScaledBitmap(d.bitmap, size, size, true)
+    /**
+     * Render an icon at exactly [size]x[size] with nothing cropped.
+     *
+     * Adaptive icons: the layers are 108dp with a 72dp masked viewport and a 66dp
+     * safe zone. Android expands the layer bounds by getExtraInsetFraction() (25%)
+     * on every side internally, so drawing the AdaptiveIconDrawable with expanded
+     * bounds zooms it a second time and crops the safe zone — that was the v0.2.0
+     * "icons cut off" bug. Instead draw the background/foreground layers ourselves
+     * expanded by exactly that fraction, with no system mask, so the 72dp viewport
+     * maps 1:1 onto the bitmap and the UI can clip it to the chosen icon shape.
+     *
+     * Legacy (non-adaptive) system icons are inset by [legacyInsetFraction] so a
+     * square icon's artwork is not sliced by a circle/squircle clip. Icon-pack
+     * drawables pass 0 because they are already designed full-bleed for their shape.
+     * Non-square drawables are fitted, never stretched.
+     */
+    fun drawableToBitmap(drawable: Drawable, size: Int, legacyInsetFraction: Float = 0.07f): Bitmap {
+        val d = drawable.mutate()
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         if (d is AdaptiveIconDrawable) {
-            // Draw full-bleed so our own shape mask applies cleanly
-            val inset = (size * 0.18f).toInt()
-            d.setBounds(-inset,-inset,size+inset,size+inset)
-        } else d.setBounds(0,0,size,size)
-        d.draw(canvas); return bmp
+            val inset = (size * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
+            listOfNotNull(d.background, d.foreground).forEach { layer ->
+                layer.mutate().setBounds(-inset, -inset, size + inset, size + inset)
+                layer.draw(canvas)
+            }
+        } else {
+            val inset = (size * legacyInsetFraction).toInt()
+            val box = size - inset * 2
+            val iw = d.intrinsicWidth; val ih = d.intrinsicHeight
+            var w = box; var h = box
+            if (iw > 0 && ih > 0 && iw != ih) {
+                if (iw > ih) h = (box.toFloat() * ih / iw).toInt().coerceAtLeast(1)
+                else w = (box.toFloat() * iw / ih).toInt().coerceAtLeast(1)
+            }
+            val left = (size - w) / 2; val top = (size - h) / 2
+            d.setBounds(left, top, left + w, top + h)
+            d.draw(canvas)
+        }
+        return bmp
     }
 
     fun searchContacts(ctx: Context, query: String): List<Pair<String,String>> {

@@ -33,6 +33,7 @@ tweakable after applying one, and you can save your own presets.
 - Search apps, contacts (optional permission), web, and launcher settings
 - App shortcuts on long-press, plus App info / Uninstall / Hide / Rename / Custom icon
 - Icon packs (Nova/ADW `appfilter.xml` format), icon shapes (squircle/rounded/circle/square/teardrop)
+- Icons rendered at the right size with the correct adaptive-icon safe zone — nothing cropped or zoomed
 - Grid columns/rows, dock count, icon & label size, font scale, labels on/off
 - Themes (system/light/dark), accent colours, dock glass opacity & radius
 - Wallpaper picker, dim, blur overlay; animation speed; clock styles; search-bar styles
