@@ -313,7 +313,9 @@ fun LauncherApp(activity: MainActivity?, widgetHostOverride: AppWidgetHost? = nu
 fun Onboarding(settings: Settings, dark: Boolean, onPreset: (Preset) -> Unit, onDone: () -> Unit) {
     val ctx = LocalContext.current
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.72f)).padding(24.dp), contentAlignment = Alignment.Center) {
-        GlassCard(Modifier.fillMaxWidth().heightIn(max=640.dp), alpha=.5f, radius=32, dark=true) {
+        Box(Modifier.fillMaxWidth().heightIn(max=640.dp).clip(RoundedCornerShape(32.dp))
+            .background(Color(0xFF1C1C22).copy(alpha=.94f))
+            .border(.7.dp, Color.White.copy(alpha=.25f), RoundedCornerShape(32.dp))) {
             Column(Modifier.padding(24.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("GlassLauncher", color=Color.White, fontSize=30.sp, fontWeight=FontWeight.Bold)
                 Text("Apple-style glass out of the box.\nExtremely customisable. No ads, no tracking.", color=Color.White.copy(.8f), textAlign=TextAlign.Center)

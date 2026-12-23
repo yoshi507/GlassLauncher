@@ -64,7 +64,7 @@ data class Settings(
     var searchStyle: String = "pill", var clockStyle: String = "big", var drawerStyle: String = "pages",
     var wallpaperDim: Float = 0.05f, var wallpaperBlur: Int = 0,
     var animationScale: Float = 1f, var fontScale: Float = 1f,
-    var lockLayout: Boolean = false, var showClock: Boolean = true, var showSearchBar: Boolean = true,
+    var lockLayout: Boolean = false, var showClock: Boolean = false, var showSearchBar: Boolean = true,
     var showBadges: Boolean = true, var swipeDownNotifications: Boolean = true,
     var doubleTapLock: Boolean = false, var iconPack: String = "",
     var homeMode: String = "allApps", var appAccess: String = "library",

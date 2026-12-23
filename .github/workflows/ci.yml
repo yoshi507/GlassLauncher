@@ -50,20 +50,57 @@ jobs:
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
             if adb shell grep -q Quickstep /sdcard/ui.xml; then adb shell input tap 400 1335; sleep 2; fi
             adb exec-out screencap -p > onboarding.png
-            adb shell input tap 540 1610
+            adb shell input tap 540 1525
             sleep 2
             adb exec-out screencap -p > home.png
-            for preset in apple samsung redmi pixel oneplus oppo; do
-              adb shell am force-stop com.yoshi507.glasslauncher
-              adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset $preset
-              sleep 4
-              adb exec-out screencap -p > preset-$preset-home.png
-              adb shell am force-stop com.yoshi507.glasslauncher
-              if [ "$preset" = "apple" ]; then open=library; else open=drawer; fi
-              adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset $preset --es open $open
-              sleep 4
-              adb exec-out screencap -p > preset-$preset-apps.png
-            done
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset apple
+            sleep 4
+            adb exec-out screencap -p > preset-apple-home.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset apple --es open library
+            sleep 4
+            adb exec-out screencap -p > preset-apple-apps.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset samsung
+            sleep 4
+            adb exec-out screencap -p > preset-samsung-home.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset samsung --es open drawer
+            sleep 4
+            adb exec-out screencap -p > preset-samsung-apps.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset redmi
+            sleep 4
+            adb exec-out screencap -p > preset-redmi-home.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset redmi --es open drawer
+            sleep 4
+            adb exec-out screencap -p > preset-redmi-apps.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset pixel
+            sleep 4
+            adb exec-out screencap -p > preset-pixel-home.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset pixel --es open drawer
+            sleep 4
+            adb exec-out screencap -p > preset-pixel-apps.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset oneplus
+            sleep 4
+            adb exec-out screencap -p > preset-oneplus-home.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset oneplus --es open drawer
+            sleep 4
+            adb exec-out screencap -p > preset-oneplus-apps.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset oppo
+            sleep 4
+            adb exec-out screencap -p > preset-oppo-home.png
+            adb shell am force-stop com.yoshi507.glasslauncher
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset oppo --es open drawer
+            sleep 4
+            adb exec-out screencap -p > preset-oppo-apps.png
             adb shell am force-stop com.yoshi507.glasslauncher
             adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset oneplus --es open shelf
             sleep 4
