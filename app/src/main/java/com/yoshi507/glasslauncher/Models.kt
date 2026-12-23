@@ -13,16 +13,43 @@ data class Preset(
     val showLabels: Boolean, val dockLabels: Boolean,
     val accent: Long, val dockAlpha: Float, val dockRadius: Int,
     val searchStyle: String, val clockStyle: String, val drawerStyle: String,
-    val wallpaperDim: Float, val animationScale: Float
+    val wallpaperDim: Float, val animationScale: Float,
+    // How the real phone behaves, not just how it looks:
+    val homeMode: String,      // allApps (every app on home pages) | sparse (favourites only)
+    val appAccess: String,     // library | drawerPages | drawerCategories | drawerAlpha | drawer
+    val swipeUp: String,       // drawer | none
+    val swipeDown: String,     // spotlight | notifications
+    val searchPlacement: String, // homePill | drawerTop | bottomBar
+    val extraPanel: String,    // library (swipe past last page) | shelf (swipe right) | none
+    val showClock: Boolean, val showSearchBar: Boolean,
+    val behaviour: String
 )
 
 object Presets {
-    val apple = Preset("apple","Apple Glass","iOS-style glass dock, squircle icons, clean pages",4,6,4,IconShape.SQUIRCLE,62,12,true,false,0xFF0A84FF,0.35f,32,"pill","big","pages",0.05f,1f)
-    val samsung = Preset("samsung","Samsung One UI","Roomy grid, rounded-square icons, search at top",4,5,4,IconShape.ROUNDED,64,13,true,true,0xFF0381FE,0.55f,28,"top","samsung","vertical",0.08f,1f)
-    val redmi = Preset("redmi","Redmi HyperOS","Colourful squircle, compact grid, minimal dock",4,6,4,IconShape.SQUIRCLE,60,12,true,false,0xFFFF6900,0.25f,24,"pill","minimal","vertical",0.05f,1.15f)
-    val pixel = Preset("pixel","Google Pixel","Circle icons, At a Glance, pill search at bottom",5,5,5,IconShape.CIRCLE,58,12,true,false,0xFF1A73E8,0.0f,0,"bottom","glance","vertical",0.05f,1f)
-    val oneplus = Preset("oneplus","OnePlus OxygenOS","Clean, fast, shelf search, rounded icons",4,6,4,IconShape.ROUNDED,60,12,true,false,0xFFEB0028,0.30f,20,"top","minimal","vertical",0.05f,1.3f)
-    val oppo = Preset("oppo","Oppo ColorOS","Soft rounded icons, airy spacing, glass dock",4,6,4,IconShape.ROUNDED,62,12,true,false,0xFF00B578,0.40f,30,"pill","big","vertical",0.05f,1f)
+    val apple = Preset("apple","Apple Glass","All apps on home pages, App Library past the last page, swipe down for Search",
+        4,6,4,IconShape.SQUIRCLE,62,12,true,false,0xFF0A84FF,0.35f,32,"pill","big","library",0.05f,1f,
+        "allApps","library","none","spotlight","homePill","library",false,true,
+        "Like an iPhone: every app lives on your home pages. Swipe left past the last page for the App Library (auto categories + alphabetical list). Swipe down anywhere for Search. No swipe-up drawer. Long-press empty space, then Edit, for jiggle mode.")
+    val samsung = Preset("samsung","Samsung One UI","Sparse home, swipe up to the Apps screen with Finder search",
+        4,5,4,IconShape.ROUNDED,64,13,true,true,0xFF0381FE,0.55f,28,"top","samsung","drawerPages",0.08f,1f,
+        "sparse","drawerPages","drawer","notifications","drawerTop","none",true,false,
+        "Like One UI: only favourites on Home. Swipe up for the Apps screen — Finder search at the top, apps in horizontal pages. Swipe down for notifications.")
+    val redmi = Preset("redmi","Redmi HyperOS","Sparse home, swipe up for the categorised app drawer",
+        4,6,4,IconShape.SQUIRCLE,60,12,true,false,0xFFFF6900,0.25f,24,"pill","minimal","drawerCategories",0.05f,1.15f,
+        "sparse","drawerCategories","drawer","notifications","drawerTop","none",true,false,
+        "Like HyperOS with the app drawer on: favourites on Home, swipe up for the drawer with search and categories. Swipe down for notifications/control centre.")
+    val pixel = Preset("pixel","Google Pixel","At a Glance, bottom search bar, swipe up for all apps",
+        5,5,5,IconShape.CIRCLE,58,12,true,false,0xFF1A73E8,0.0f,0,"bottom","glance","drawerAlpha",0.05f,1f,
+        "sparse","drawerAlpha","drawer","notifications","bottomBar","none",true,true,
+        "Like a Pixel: At a Glance at the top, favourites + suggested apps, Google-style search bar above the dock. Swipe up for all apps (alphabetical, search at top). Swipe down for notifications.")
+    val oneplus = Preset("oneplus","OnePlus OxygenOS","Sparse home, swipe up drawer, Shelf on swipe right",
+        4,6,4,IconShape.ROUNDED,60,12,true,false,0xFFEB0028,0.30f,20,"top","minimal","drawerCategories",0.05f,1.3f,
+        "sparse","drawerCategories","drawer","notifications","drawerTop","shelf",true,false,
+        "Like OxygenOS: favourites on Home, swipe up for the drawer (search + categories), swipe right from the first page for Shelf (frequent apps, battery, shortcuts). Swipe down for notifications.")
+    val oppo = Preset("oppo","Oppo ColorOS","Sparse home, swipe up drawer, or standard all-apps mode",
+        4,6,4,IconShape.ROUNDED,62,12,true,false,0xFF00B578,0.40f,30,"pill","big","drawer",0.05f,1f,
+        "sparse","drawer","drawer","notifications","drawerTop","none",true,false,
+        "Like ColorOS in drawer mode: favourites on Home, swipe up for all apps with search. Prefer ColorOS standard mode (every app on Home)? Turn on \u201call apps on home\u201d in Settings \u2192 Home screen.")
     val all = listOf(apple, samsung, redmi, pixel, oneplus, oppo)
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: apple
 }
@@ -40,6 +67,9 @@ data class Settings(
     var lockLayout: Boolean = false, var showClock: Boolean = true, var showSearchBar: Boolean = true,
     var showBadges: Boolean = true, var swipeDownNotifications: Boolean = true,
     var doubleTapLock: Boolean = false, var iconPack: String = "",
+    var homeMode: String = "allApps", var appAccess: String = "library",
+    var swipeUpAction: String = "none", var swipeDownAction: String = "spotlight",
+    var searchPlacement: String = "homePill", var extraPanel: String = "library",
     var hiddenApps: MutableSet<String> = mutableSetOf(),
     var renamedApps: MutableMap<String,String> = mutableMapOf(),
     var customIcons: MutableMap<String,String> = mutableMapOf(),
@@ -53,6 +83,9 @@ data class Settings(
         dockAlpha=p.dockAlpha; dockRadius=p.dockRadius; searchStyle=p.searchStyle
         clockStyle=p.clockStyle; drawerStyle=p.drawerStyle; wallpaperDim=p.wallpaperDim
         animationScale=p.animationScale
+        homeMode=p.homeMode; appAccess=p.appAccess; swipeUpAction=p.swipeUp
+        swipeDownAction=p.swipeDown; searchPlacement=p.searchPlacement; extraPanel=p.extraPanel
+        showClock=p.showClock; showSearchBar=p.showSearchBar
     }
     fun toJson(): JSONObject = JSONObject().apply {
         put("presetId",presetId);put("cols",cols);put("rows",rows);put("dockCount",dockCount)
@@ -65,6 +98,8 @@ data class Settings(
         put("lockLayout",lockLayout);put("showClock",showClock);put("showSearchBar",showSearchBar)
         put("showBadges",showBadges);put("swipeDownNotifications",swipeDownNotifications)
         put("doubleTapLock",doubleTapLock);put("iconPack",iconPack);put("onboarded",onboarded)
+        put("homeMode",homeMode);put("appAccess",appAccess);put("swipeUpAction",swipeUpAction)
+        put("swipeDownAction",swipeDownAction);put("searchPlacement",searchPlacement);put("extraPanel",extraPanel)
         put("hiddenApps",JSONArray(hiddenApps.toList()))
         put("renamedApps",JSONObject(renamedApps as Map<*,*>))
         put("customIcons",JSONObject(customIcons as Map<*,*>))
@@ -87,6 +122,11 @@ data class Settings(
             s.showBadges=o.optBoolean("showBadges",true);s.swipeDownNotifications=o.optBoolean("swipeDownNotifications",true)
             s.doubleTapLock=o.optBoolean("doubleTapLock",false);s.iconPack=o.optString("iconPack","")
             s.onboarded=o.optBoolean("onboarded",false)
+            // Older backups (v0.1.0) have no behaviour fields: derive them from the preset.
+            val preset = Presets.byId(s.presetId)
+            s.homeMode=o.optString("homeMode",preset.homeMode);s.appAccess=o.optString("appAccess",preset.appAccess)
+            s.swipeUpAction=o.optString("swipeUpAction",preset.swipeUp);s.swipeDownAction=o.optString("swipeDownAction",preset.swipeDown)
+            s.searchPlacement=o.optString("searchPlacement",preset.searchPlacement);s.extraPanel=o.optString("extraPanel",preset.extraPanel)
             o.optJSONArray("hiddenApps")?.let { a -> for(i in 0 until a.length()) s.hiddenApps.add(a.optString(i)) }
             o.optJSONObject("renamedApps")?.let { m -> m.keys().forEach { s.renamedApps[it]=m.optString(it) } }
             o.optJSONObject("customIcons")?.let { m -> m.keys().forEach { s.customIcons[it]=m.optString(it) } }

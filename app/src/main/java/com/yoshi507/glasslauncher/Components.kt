@@ -17,6 +17,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,8 +63,16 @@ fun AppCell(
     app: AppInfo, settings: Settings, badge: Int, dark: Boolean,
     showLabel: Boolean = settings.showLabels,
     onClick: () -> Unit, onLongClick: () -> Unit,
-    onDragCells: ((Int,Int) -> Unit)? = null
+    onDragCells: ((Int,Int) -> Unit)? = null,
+    onLongClickAt: ((Offset) -> Unit)? = null,
+    editMode: Boolean = false, onRemoveFromHome: (() -> Unit)? = null
 ) {
+    var center by remember { mutableStateOf(Offset.Zero) }
+    val wiggle = if (editMode) {
+        val tr = rememberInfiniteTransition(label = "jiggle")
+        tr.animateFloat(-2.2f, 2.2f, infiniteRepeatable(tween(110), RepeatMode.Reverse), label = "jiggle").value
+    } else 0f
+    fun fireLongClick() { if (onLongClickAt != null) onLongClickAt(center) else onLongClick() }
     val icon = rememberAppIcon(app, settings)
     var drag by remember { mutableStateOf(Offset.Zero) }
     var dragging by remember { mutableStateOf(false) }
@@ -69,8 +81,14 @@ fun AppCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .offset(x = drag.x.dp, y = drag.y.dp)
+            .rotate(wiggle)
             .zIndex(if (dragging) 10f else 0f)
-            .combinedClickable(onClick = onClick, onLongClick = { if (onDragCells == null) onLongClick() })
+            .onGloballyPositioned { c ->
+                val pos = c.positionInRoot()
+                center = Offset(pos.x + c.size.width / 2f, pos.y + c.size.height / 2f)
+            }
+            .combinedClickable(onClick = { if (!editMode) onClick() },
+                onLongClick = { if (onDragCells == null) fireLongClick() })
             .pointerInput(app.key, settings.lockLayout) {
                 if (onDragCells != null && !settings.lockLayout) {
                     detectDragGesturesAfterLongPress(
@@ -79,7 +97,7 @@ fun AppCell(
                             val cellW = 84f; val cellH = 96f
                             val dx = (drag.x / cellW).toInt(); val dy = (drag.y / cellH).toInt()
                             drag = Offset.Zero; dragging = false
-                            if (dx == 0 && dy == 0) onLongClick() else onDragCells(dx, dy)
+                            if (dx == 0 && dy == 0) fireLongClick() else onDragCells(dx, dy)
                         },
                         onDragCancel = { drag = Offset.Zero; dragging = false },
                         onDrag = { change, amount -> change.consume(); drag += Offset(amount.x / density, amount.y / density) }
@@ -97,6 +115,14 @@ fun AppCell(
             ) {
                 if (icon != null) Image(icon, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Text(label.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+            }
+            if (editMode && onRemoveFromHome != null) {
+                Box(Modifier.align(Alignment.TopStart).offset(x = (-4).dp, y = (-4).dp).size(22.dp)
+                    .clip(CircleShape).background(Color.White)
+                    .combinedClickable(onClick = onRemoveFromHome, onLongClick = {}),
+                    contentAlignment = Alignment.Center) {
+                    Text("−", color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
             }
             if (settings.showBadges && badge > 0) {
                 Box(Modifier.offset(x = 4.dp, y = (-4).dp).size(20.dp).clip(CircleShape).background(Color(0xFFFF3B30)),
@@ -117,16 +143,21 @@ fun AppCell(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FolderCell(folder: HomeItem.FolderItem, appsByKey: Map<String,AppInfo>, settings: Settings, dark: Boolean,
-               onClick: () -> Unit, onLongClick: () -> Unit, onDragCells: ((Int,Int)->Unit)? = null) {
+               onClick: () -> Unit, onLongClick: () -> Unit, onDragCells: ((Int,Int)->Unit)? = null,
+               onLongClickAt: ((Offset) -> Unit)? = null) {
+    var center by remember { mutableStateOf(Offset.Zero) }
+    fun fireLongClick() { if (onLongClickAt != null) onLongClickAt(center) else onLongClick() }
     var drag by remember { mutableStateOf(Offset.Zero) }; var dragging by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.offset(x=drag.x.dp,y=drag.y.dp).zIndex(if(dragging)10f else 0f)
-            .combinedClickable(onClick=onClick,onLongClick={ if(onDragCells==null) onLongClick() })
+            .onGloballyPositioned { c -> val pos=c.positionInRoot()
+                center = Offset(pos.x + c.size.width/2f, pos.y + c.size.height/2f) }
+            .combinedClickable(onClick=onClick,onLongClick={ if(onDragCells==null) fireLongClick() })
             .pointerInput(folder.name, settings.lockLayout) {
                 if (onDragCells != null && !settings.lockLayout) detectDragGesturesAfterLongPress(
                     onDragStart={dragging=true},
                     onDragEnd={ val dx=(drag.x/84f).toInt(); val dy=(drag.y/96f).toInt(); drag=Offset.Zero; dragging=false
-                        if(dx==0&&dy==0) onLongClick() else onDragCells(dx,dy) },
+                        if(dx==0&&dy==0) fireLongClick() else onDragCells(dx,dy) },
                     onDragCancel={drag=Offset.Zero;dragging=false},
                     onDrag={c,a->c.consume();drag+=Offset(a.x/density,a.y/density)})
             }.padding(vertical=4.dp)) {

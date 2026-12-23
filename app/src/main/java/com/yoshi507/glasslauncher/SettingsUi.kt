@@ -27,13 +27,14 @@ fun SettingsScreen(
     settings: Settings, apps: List<AppInfo>, dark: Boolean,
     onChange: (Settings) -> Unit, onClose: () -> Unit,
     onExport: () -> Unit, onImport: () -> Unit, onPickWallpaper: () -> Unit,
-    onResetLayout: () -> Unit
+    onResetLayout: () -> Unit, onApplyPresetLayout: (Preset) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     var query by remember { mutableStateOf("") }
     var showHidden by remember { mutableStateOf(false) }
     var showIconPacks by remember { mutableStateOf(false) }
     var showSavePreset by remember { mutableStateOf(false) }
+    var pendingPreset by remember { mutableStateOf<Preset?>(null) }
     val bg = if (dark) Color(0xFF101014) else Color(0xFFF2F2F7)
     val fg = if (dark) Color.White else Color(0xFF111111)
     fun match(s: String) = query.isBlank() || s.lowercase().contains(query.lowercase())
@@ -43,7 +44,7 @@ fun SettingsScreen(
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, "Back", tint = fg) }
             Column { Text("GlassLauncher", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("v0.1.0 · extremely customisable", color = fg.copy(alpha=.6f), fontSize = 13.sp) }
+                Text("v0.2.0 · extremely customisable", color = fg.copy(alpha=.6f), fontSize = 13.sp) }
         }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal=16.dp),
             placeholder = { Text("Search settings") }, leadingIcon = { Icon(Icons.Default.Search,null) },
@@ -51,7 +52,9 @@ fun SettingsScreen(
         LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (match("preset apple samsung redmi pixel oneplus oppo look")) item {
                 Section("Presets", fg) {
-                    Text("Out of the box: Apple Glass. Tap a look to apply it instantly — every detail stays tweakable after.", color=fg.copy(alpha=.65f), fontSize=13.sp)
+                    Text("Presets change how the phone behaves, not just how it looks: where apps live, what swipe up/down does, and where search sits. Tap one and choose whether to keep your layout or rebuild Home like that phone.", color=fg.copy(alpha=.65f), fontSize=13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(Presets.byId(settings.presetId).behaviour, color=fg.copy(alpha=.8f), fontSize=13.sp)
                     Spacer(Modifier.height(10.dp))
                     Presets.all.chunked(2).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -60,7 +63,7 @@ fun SettingsScreen(
                                 Box(Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
                                     .background(Color(p.accent).copy(alpha=if(selected).9f else .18f))
                                     .border(if(selected)2.dp else 0.dp, Color(p.accent), RoundedCornerShape(18.dp))
-                                    .clickable { update { applyPreset(p) } }.padding(14.dp)) {
+                                    .clickable { pendingPreset = p }.padding(14.dp)) {
                                     Column { Text(p.name, color=if(selected)Color.White else fg, fontWeight=FontWeight.Bold, fontSize=15.sp)
                                         Text(p.blurb, color=if(selected)Color.White.copy(.85f) else fg.copy(.6f), fontSize=11.sp) }
                                 }
@@ -101,12 +104,22 @@ fun SettingsScreen(
                     ToggleRow("Lock layout (no dragging)",settings.lockLayout,fg){update{lockLayout=it}}
                     ToggleRow("Show clock / At a Glance",settings.showClock,fg){update{showClock=it}}
                     ToggleRow("Show search bar",settings.showSearchBar,fg){update{showSearchBar=it}}
+                    ToggleRow("All apps on home (iPhone / ColorOS standard)",settings.homeMode=="allApps",fg){ v->
+                        update{ homeMode = if (v) "allApps" else "sparse"
+                            if (v && extraPanel=="none" && presetId=="oppo") { swipeUpAction="none" } }
+                    }
+                    Text("Then tap Reset home layout (Backup section) to rebuild Home that way. Swipe up: ${settings.swipeUpAction} · swipe down: ${settings.swipeDownAction} · search: ${settings.searchPlacement}.",
+                        color=fg.copy(alpha=.6f), fontSize=12.sp)
                     Text("Clock style",color=fg,fontWeight=FontWeight.SemiBold)
                     ChipRow(listOf("big","glance","samsung","minimal"),settings.clockStyle){update{clockStyle=it}}
                     Text("Search bar style",color=fg,fontWeight=FontWeight.SemiBold)
                     ChipRow(listOf("pill","top","bottom"),settings.searchStyle){update{searchStyle=it}}
-                    Text("Drawer style",color=fg,fontWeight=FontWeight.SemiBold)
-                    ChipRow(listOf("vertical","pages"),settings.drawerStyle){update{drawerStyle=it}}
+                    Text("App screen style",color=fg,fontWeight=FontWeight.SemiBold)
+                    ChipRow(listOf("library","drawerPages","drawerCategories","drawerAlpha","drawer"),settings.appAccess){ v->
+                        update{ appAccess=v; drawerStyle=v
+                            extraPanel = if (v=="library") "library" else if (extraPanel=="library") "none" else extraPanel
+                            swipeUpAction = if (v=="library") "none" else "drawer" }
+                    }
                 }
             }
             if (match("theme dark light accent colour dock glass wallpaper blur dim")) item {
@@ -156,10 +169,22 @@ fun SettingsScreen(
             }
             if (match("about privacy permissions")) item {
                 Section("About & privacy", fg) {
-                    Text("GlassLauncher v0.1.0 — free, open source (MIT), no ads, no tracking, no accounts.\n\nPermissions are optional and explained: notification access only counts badges, accessibility only locks on double-tap, contacts only powers search results you type. Layouts stay on your phone unless you export a backup.",color=fg.copy(.75f),fontSize=13.sp)
+                    Text("GlassLauncher v0.2.0 — free, open source (MIT), no ads, no tracking, no accounts.\n\nPermissions are optional and explained: notification access only counts badges, accessibility only locks on double-tap, contacts only powers search results you type. Layouts stay on your phone unless you export a backup.",color=fg.copy(.75f),fontSize=13.sp)
                 }
             }
         }
+    }
+    pendingPreset?.let { preset ->
+        AlertDialog(onDismissRequest={pendingPreset=null}, title={Text(preset.name)},
+            text={ Column(Modifier.heightIn(max=380.dp).verticalScroll(rememberScrollState())) {
+                Text(preset.behaviour, fontSize=14.sp)
+                Spacer(Modifier.height(10.dp))
+                Text("Keep my layout applies the look + behaviour and leaves your home screens as they are. " +
+                    "Rebuild like this phone also resets Home to that phone's default (favourites only, or every app on Home).",
+                    fontSize=13.sp)
+            } },
+            confirmButton={ TextButton(onClick={ pendingPreset=null; onApplyPresetLayout(preset) }){Text("Rebuild like this phone")} },
+            dismissButton={ TextButton(onClick={ pendingPreset=null; update{ applyPreset(preset) } }){Text("Keep my layout")} })
     }
     if (showSavePreset) {
         var name by remember { mutableStateOf("My preset") }
@@ -171,7 +196,7 @@ fun SettingsScreen(
     if (showIconPacks) {
         val packs = remember { AppRepository.findIconPacks(ctx) }
         AlertDialog(onDismissRequest={showIconPacks=false}, title={Text("Icon packs")},
-            text={ Column(Modifier.verticalScroll(rememberScrollState())) {
+            text={ Column(Modifier.heightIn(max=380.dp).verticalScroll(rememberScrollState())) {
                 if (packs.isEmpty()) Text("No icon packs found. Install any Nova/ADW-compatible icon pack and it will appear here.")
                 packs.forEach { (pkg,label) -> Row(Modifier.fillMaxWidth().clickable{update{iconPack=pkg};showIconPacks=false}.padding(12.dp)){ Text(label) } }
             } },
@@ -179,7 +204,7 @@ fun SettingsScreen(
     }
     if (showHidden) {
         AlertDialog(onDismissRequest={showHidden=false}, title={Text("Hidden apps")},
-            text={ LazyColumn(Modifier.height(420.dp)) { items(apps) { app ->
+            text={ LazyColumn(Modifier.heightIn(max=380.dp)) { items(apps) { app ->
                 Row(Modifier.fillMaxWidth().padding(vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
                     Text(settings.renamedApps[app.key] ?: app.label, Modifier.weight(1f))
                     Switch(checked=app.key in settings.hiddenApps, onCheckedChange={ v->update{ if(v)hiddenApps.add(app.key) else hiddenApps.remove(app.key) } })

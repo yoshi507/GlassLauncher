@@ -32,6 +32,45 @@ class ModelsTest {
         val r = searchApps("cam", listOf("1" to "Scamper", "2" to "Camera", "3" to "Notes"))
         assertEquals(listOf("Camera","Scamper"), r.map { it.second })
     }
+    @Test fun presetBehaviourMatchesRealPhones() {
+        // iPhone: all apps on home, App Library, swipe down Search, no drawer swipe-up
+        assertEquals("allApps", Presets.apple.homeMode)
+        assertEquals("library", Presets.apple.appAccess)
+        assertEquals("none", Presets.apple.swipeUp)
+        assertEquals("spotlight", Presets.apple.swipeDown)
+        assertEquals("library", Presets.apple.extraPanel)
+        // Samsung: sparse home, swipe up Apps screen (paged, Finder), swipe down notifications
+        assertEquals("sparse", Presets.samsung.homeMode)
+        assertEquals("drawerPages", Presets.samsung.appAccess)
+        assertEquals("drawer", Presets.samsung.swipeUp)
+        assertEquals("notifications", Presets.samsung.swipeDown)
+        assertEquals("drawerTop", Presets.samsung.searchPlacement)
+        // Pixel: bottom search bar, alphabetical all-apps
+        assertEquals("bottomBar", Presets.pixel.searchPlacement)
+        assertEquals("drawerAlpha", Presets.pixel.appAccess)
+        assertEquals("glance", Presets.pixel.clockStyle)
+        // Redmi / OnePlus: categorised drawer; OnePlus also Shelf
+        assertEquals("drawerCategories", Presets.redmi.appAccess)
+        assertEquals("drawerCategories", Presets.oneplus.appAccess)
+        assertEquals("shelf", Presets.oneplus.extraPanel)
+        // Oppo: drawer mode by default
+        assertEquals("sparse", Presets.oppo.homeMode)
+        assertEquals("drawer", Presets.oppo.appAccess)
+    }
+    @Test fun applyPresetChangesBehaviourAndRoundTrips() {
+        val s = Settings(); s.applyPreset(Presets.samsung)
+        assertEquals("sparse", s.homeMode); assertEquals("drawer", s.swipeUpAction)
+        assertFalse(s.showSearchBar)
+        val back = Settings.fromJson(s.toJson())
+        assertEquals("drawerPages", back.appAccess); assertEquals("notifications", back.swipeDownAction)
+        s.applyPreset(Presets.apple)
+        assertEquals("allApps", s.homeMode); assertEquals("spotlight", s.swipeDownAction); assertFalse(s.showClock)
+    }
+    @Test fun oldBackupDerivesBehaviourFromPreset() {
+        val o = org.json.JSONObject().put("presetId", "pixel")
+        val s = Settings.fromJson(o)
+        assertEquals("drawerAlpha", s.appAccess); assertEquals("bottomBar", s.searchPlacement)
+    }
     @Test fun categories() {
         assertEquals("Media", categoryFor("com.spotify.music","Spotify"))
         assertEquals("Communication", categoryFor("com.whatsapp","WhatsApp"))

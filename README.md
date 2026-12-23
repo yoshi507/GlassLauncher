@@ -5,29 +5,39 @@ with one-tap presets for other phone looks. Free, open source (MIT), no ads, no 
 
 ![GlassLauncher](assets/screenshot.png)
 
-## Presets
-- **Apple Glass** (default) — glass dock, squircle icons, clean pages, big clock
-- **Samsung One UI** — roomy grid, rounded-square icons, top search
-- **Redmi HyperOS** — colourful squircle, compact grid, minimal dock
-- **Google Pixel** — circle icons, At a Glance, bottom pill search
-- **OnePlus OxygenOS** — clean, fast animations, top search
-- **Oppo ColorOS** — soft rounded icons, airy spacing, glass dock
+## Presets — they behave like the real phones
+- **Apple Glass** (default) — like an iPhone: **every app on your home pages**, glass dock,
+  squircle icons. Swipe left past the last page for the **App Library** (auto categories,
+  Suggestions, A–Z list). Swipe down anywhere for **Search**. No swipe-up drawer.
+  Long-press empty space → Edit for jiggle mode (tap − to remove from Home).
+- **Samsung One UI** — favourites-only Home, **swipe up** for the Apps screen with
+  **Finder search** at the top and horizontal app pages. Swipe down for notifications.
+- **Redmi HyperOS** — favourites Home, swipe up for the drawer with search + categories.
+- **Google Pixel** — At a Glance, favourites + suggested apps, **Google-style search bar
+  above the dock**, swipe up for alphabetical all-apps with search at the top.
+- **OnePlus OxygenOS** — favourites Home, swipe up categorised drawer, **swipe right
+  for Shelf** (battery, frequent/recent apps, shortcuts).
+- **Oppo ColorOS** — drawer mode by default (swipe up for all apps), or switch on
+  "all apps on home" for ColorOS standard mode.
 
-Presets are original layout/style approximations — no copied proprietary icons, wallpapers or assets.
-Every detail stays tweakable after applying one, and you can save your own presets.
+Applying a preset asks: **keep my layout** (look + behaviour only) or **rebuild like
+this phone** (Home reset to that phone's default). Presets are original layout/behaviour
+approximations — no copied proprietary icons, wallpapers or assets. Every detail stays
+tweakable after applying one, and you can save your own presets.
 
 ## Features
 - Home pages (swipe), glass dock, page dots, drag to reorder (long-press then drag)
 - Folders with rename, mini previews, add/remove apps
 - Real Android widgets (host, bind, configure, resize, remove) — long-press empty space → Add widget
-- App drawer: alphabetical, search, categories, Frequent, Recent
+- App Library / Apps screen / drawer per preset (above), search apps, contacts, web, settings
 - Search apps, contacts (optional permission), web, and launcher settings
 - App shortcuts on long-press, plus App info / Uninstall / Hide / Rename / Custom icon
 - Icon packs (Nova/ADW `appfilter.xml` format), icon shapes (squircle/rounded/circle/square/teardrop)
 - Grid columns/rows, dock count, icon & label size, font scale, labels on/off
 - Themes (system/light/dark), accent colours, dock glass opacity & radius
 - Wallpaper picker, dim, blur overlay; animation speed; clock styles; search-bar styles
-- Gestures: swipe up for drawer, swipe down for notifications, optional double-tap to lock
+- Gestures follow the preset (swipe up drawer, swipe down Search or notifications), optional double-tap to lock
+- Long-press menus are compact popups near the icon, never full-screen sheets
 - Notification badges (optional notification access — counts only)
 - Hidden apps, lock layout, backup/restore as JSON (settings + layout + folders + presets)
 - Layouts persist across restarts and app installs/uninstalls are handled automatically
