@@ -82,18 +82,23 @@ jobs:
             sleep 4
             adb exec-out screencap -p > preset-pixel-home.png
             # Google search bar: tap G, mic and Lens by content-desc
+            adb shell am force-stop com.google.android.apps.nexuslauncher || true
+            python3 .github/scripts/tap_desc.py "Wait"
             python3 .github/scripts/tap_desc.py "Google search"
             adb exec-out screencap -p > pixel-google-tap.png
             adb shell input keyevent 4
             sleep 1
             adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset pixel
             sleep 3
+            python3 .github/scripts/tap_desc.py "Wait"
+            adb exec-out screencap -p > preset-pixel-home-clean.png
             python3 .github/scripts/tap_desc.py "Voice search"
             adb exec-out screencap -p > pixel-voice-search.png
             adb shell input keyevent 4
             sleep 1
             adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset pixel
             sleep 3
+            python3 .github/scripts/tap_desc.py "Wait"
             python3 .github/scripts/tap_desc.py "Google Lens"
             adb exec-out screencap -p > pixel-lens.png
             adb shell input keyevent 4
