@@ -13,8 +13,9 @@ with one-tap presets for other phone looks. Free, open source (MIT), no ads, no 
 - **Samsung One UI** — favourites-only Home, **swipe up** for the Apps screen with
   **Finder search** at the top and horizontal app pages. Swipe down for notifications.
 - **Redmi HyperOS** — favourites Home, swipe up for the drawer with search + categories.
-- **Google Pixel** — At a Glance, favourites + suggested apps, **Google-style search bar
-  above the dock**, swipe up for alphabetical all-apps with search at the top.
+- **Google Pixel** — At a Glance, favourites + suggested apps, **working Google search bar
+  above the dock** (real multicolour G, type + submit to Google, mic = Google voice
+  search, camera = Google Lens), swipe up for alphabetical all-apps with search at the top.
 - **OnePlus OxygenOS** — favourites Home, swipe up categorised drawer, **swipe right
   for Shelf** (battery, frequent/recent apps, shortcuts).
 - **Oppo ColorOS** — drawer mode by default (swipe up for all apps), or switch on

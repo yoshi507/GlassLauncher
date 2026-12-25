@@ -39,15 +39,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: release-apk }
-      - name: Download previous release v0.2.0
+      - name: Download previous release v1.0.0
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v0.2.0 --repo yoshi507/GlassLauncher --pattern "*.apk" --dir prev
+        run: gh release download v1.0.0 --repo yoshi507/GlassLauncher --pattern "*.apk" --dir prev
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-      - name: Install v0.2.0 then install new APK over it (same signing key)
+      - name: Install v1.0.0 then install new APK over it (same signing key)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -60,7 +60,7 @@ jobs:
             sleep 5
             adb install -r GlassLauncher-*.apk
             adb shell dumpsys package com.yoshi507.glasslauncher | grep -E "versionName|versionCode" | head -4
-            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset apple
+            adb shell am start -n com.yoshi507.glasslauncher/.MainActivity --es preset pixel
             sleep 5
             adb exec-out screencap -p > install-over-home.png
             adb shell pidof com.yoshi507.glasslauncher
@@ -80,5 +80,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --repo yoshi507/GlassLauncher GlassLauncher-*.apk GlassLauncher-*.sha256 \
             --title "GlassLauncher $GITHUB_REF_NAME" \
-            --notes "v1.0.0: icons fixed — right size, nothing cut off. Adaptive icons are now rendered with the correct safe-zone inset (v0.2.0 zoomed them and cropped the edges), preset icon sizes reduced to fit their grids (Pixel 52dp in 5 columns), dock icons smaller, labels get the full cell width. Existing installs shrink to the corrected size automatically. Installs over v0.2.0 (same signing key). Candidate until confirmed on a real Samsung S23+." \
+            --notes "v1.0.1: the Pixel/Google search bar actually works. Real multicolour Google G, type in the bar and submit to Google, mic opens Google voice search (speech-recogniser fallback), camera opens Google Lens (honest message if Lens/Google app is missing). Drawer/App Library search now submits to Google from the keyboard too. Installs over v1.0.0 (same signing key). Candidate until confirmed on a real Samsung S23+." \
             || gh release upload "$GITHUB_REF_NAME" --repo yoshi507/GlassLauncher GlassLauncher-*.apk GlassLauncher-*.sha256 --clobber

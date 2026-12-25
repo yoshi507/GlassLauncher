@@ -169,7 +169,7 @@ fun SettingsScreen(
             }
             if (match("about privacy permissions")) item {
                 Section("About & privacy", fg) {
-                    Text("GlassLauncher v1.0.0 — free, open source (MIT), no ads, no tracking, no accounts.\n\nPermissions are optional and explained: notification access only counts badges, accessibility only locks on double-tap, contacts only powers search results you type. Layouts stay on your phone unless you export a backup.",color=fg.copy(.75f),fontSize=13.sp)
+                    Text("GlassLauncher v1.0.1 — free, open source (MIT), no ads, no tracking, no accounts.\n\nPermissions are optional and explained: notification access only counts badges, accessibility only locks on double-tap, contacts only powers search results you type. Layouts stay on your phone unless you export a backup.",color=fg.copy(.75f),fontSize=13.sp)
                 }
             }
         }

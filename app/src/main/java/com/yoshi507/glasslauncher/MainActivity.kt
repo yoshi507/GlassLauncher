@@ -38,6 +38,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.platform.LocalContext
@@ -544,7 +551,7 @@ fun HomeScreen(
             }
             if (settings.showSearchBar) when (settings.searchPlacement) {
                 "homePill" -> SearchPill(settings) { openSpotlight() }
-                "bottomBar" -> PixelSearchBar { openApps() }
+                "bottomBar" -> PixelSearchBar()
                 else -> { }
             }
             // Dock
@@ -709,18 +716,60 @@ fun CompactMenuDialog(title: String, anchor: Offset, onDismiss: () -> Unit,
     }
 }
 
+/**
+ * Pixel/Google search bar. The G is the real multicolour vector, the field
+ * actually accepts typing and submits to Google, the mic opens Google voice
+ * search (RecognizerIntent fallback, result submitted to Google), and the
+ * camera opens Google Lens (honest message if Lens/Google app is absent).
+ * Mic and camera are their own tap targets, not part of the bar click.
+ */
 @Composable
-fun PixelSearchBar(onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=6.dp)
+fun PixelSearchBar() {
+    val ctx = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    // Fallback speech recogniser: capture what was said, submit it to Google.
+    val recognizer = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data
+            ?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull()
+        if (!spoken.isNullOrBlank()) { query = spoken; GoogleSearch.submit(ctx, spoken) }
+    }
+    fun voiceSearch() {
+        val googleVoice = GoogleSearch.voiceSpecs().dropLast(1)
+        if (GoogleSearch.launchFirst(ctx, googleVoice)) return
+        val fallback = GoogleSearch.firstResolvable(ctx, listOf(GoogleSearch.recognizerSpec()))
+        if (fallback != null) {
+            try { recognizer.launch(fallback); return } catch (e: Exception) { }
+        }
+        Toast.makeText(ctx, "Voice search isn't available on this phone", Toast.LENGTH_LONG).show()
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=6.dp)
         .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha=.94f))
-        .clickable(onClick=onClick).padding(horizontal=18.dp, vertical=12.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("G", color=Color(0xFF4285F4), fontSize=19.sp, fontWeight=FontWeight.Bold)
-            Spacer(Modifier.width(12.dp))
-            Text("Search", color=Color(0xFF5F6368), fontSize=15.sp, modifier=Modifier.weight(1f))
-            Icon(Icons.Default.Mic, null, tint=Color(0xFF4285F4), modifier=Modifier.size(20.dp))
-            Spacer(Modifier.width(14.dp))
-            Icon(Icons.Default.PhotoCamera, null, tint=Color(0xFFEA4335), modifier=Modifier.size(20.dp))
+        .padding(start=8.dp, end=4.dp, top=4.dp, bottom=4.dp),
+        verticalAlignment=Alignment.CenterVertically) {
+        IconButton(onClick={ GoogleSearch.submit(ctx, query) }, modifier=Modifier.size(40.dp)) {
+            Icon(painterResource(R.drawable.ic_google_g), contentDescription="Google search",
+                tint=Color.Unspecified, modifier=Modifier.size(24.dp))
+        }
+        BasicTextField(value=query, onValueChange={ query=it },
+            modifier=Modifier.weight(1f).padding(horizontal=4.dp, vertical=10.dp),
+            singleLine=true,
+            textStyle=TextStyle(color=Color(0xFF202124), fontSize=15.sp),
+            cursorBrush=SolidColor(Color(0xFF4285F4)),
+            keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
+            keyboardActions=KeyboardActions(onSearch={ GoogleSearch.submit(ctx, query) }),
+            decorationBox={ inner ->
+                if (query.isEmpty()) Text("Search", color=Color(0xFF5F6368), fontSize=15.sp)
+                inner()
+            })
+        IconButton(onClick={ voiceSearch() }, modifier=Modifier.size(40.dp)) {
+            Icon(Icons.Default.Mic, contentDescription="Voice search",
+                tint=Color(0xFF4285F4), modifier=Modifier.size(22.dp))
+        }
+        IconButton(onClick={ GoogleSearch.openLens(ctx) }, modifier=Modifier.size(40.dp)) {
+            Icon(Icons.Default.PhotoCamera, contentDescription="Google Lens",
+                tint=Color(0xFFEA4335), modifier=Modifier.size(22.dp))
         }
     }
 }
@@ -811,9 +860,12 @@ fun AppLibrary(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text("App Library", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+        val libCtx = LocalContext.current
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
             placeholder = { Text("Search", maxLines = 1, color = Color.White.copy(.55f)) },
             leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.White) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) GoogleSearch.submit(libCtx, query) }),
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 focusedContainerColor = Color.White.copy(.22f), unfocusedContainerColor = Color.White.copy(.22f),
@@ -1032,6 +1084,8 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
             }
             OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text(searchHint,maxLines=1,color=Color.White.copy(.55f))},
                 leadingIcon={Icon(Icons.Default.Search,null,tint=Color.White)},singleLine=true,
+                keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
+                keyboardActions=KeyboardActions(onSearch={ if(query.isNotBlank()) GoogleSearch.submit(ctx,query) }),
                 shape=RoundedCornerShape(50),
                 colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,
                     focusedContainerColor=Color.White.copy(.18f),unfocusedContainerColor=Color.White.copy(.18f),
@@ -1053,11 +1107,9 @@ fun Drawer(settings: Settings, layout: Layout, apps: List<AppInfo>, badges: Map<
                         val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){ }
                         TextButton(onClick={permLauncher.launch(Manifest.permission.READ_CONTACTS)}){Text("Allow contacts in search",color=Color.White)}
                     }
-                    Row(Modifier.fillMaxWidth().clickable{
-                        try{ctx.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY,query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
-                        catch(e:Exception){ try{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://duckduckgo.com/?q="+URLEncoder.encode(query,"UTF-8"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}catch(e2:Exception){} }
-                    }.padding(10.dp), verticalAlignment=Alignment.CenterVertically){
-                        Icon(Icons.Default.Search,null,tint=Color.White); Spacer(Modifier.width(10.dp)); Text("Search web for “$query”",color=Color.White) }
+                    Row(Modifier.fillMaxWidth().clickable{ GoogleSearch.submit(ctx,query) }
+                    .padding(10.dp), verticalAlignment=Alignment.CenterVertically){
+                        Icon(painterResource(R.drawable.ic_google_g),null,tint=Color.Unspecified,modifier=Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text("Search Google for \u201c$query\u201d",color=Color.White) }
                     if ("settings preset wallpaper icon gesture backup".split(" ").any{it.startsWith(query.lowercase())||query.lowercase().startsWith(it)})
                         Row(Modifier.fillMaxWidth().clickable{onSettings()}.padding(10.dp), verticalAlignment=Alignment.CenterVertically){
                             Icon(Icons.Default.Settings,null,tint=Color.White); Spacer(Modifier.width(10.dp)); Text("GlassLauncher settings",color=Color.White) }

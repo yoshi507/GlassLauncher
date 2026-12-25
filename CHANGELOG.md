@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.0.1 — 2026-12-25
+Pixel/Google search bar actually works now. Before, the whole bar just opened the
+app drawer, the "G" was blue text, and the mic/camera icons were decorative.
+Now: real multicolour Google G vector, tap the bar and type, submit (keyboard
+Search or the G) goes to Google (Google app, google.com fallback), mic opens
+Google voice search with a speech-recogniser fallback whose result is submitted
+to Google, and camera opens Google Lens — with an honest message if Lens/the
+Google app isn't on the phone instead of a fake screen. Other presets audited:
+Apple Search pill still opens Spotlight, Samsung Finder / Redmi / OnePlus / Oppo
+drawer search and App Library search now submit to Google from the keyboard,
+and the drawer's web row searches Google (was DuckDuckGo fallback). Installs
+over v1.0.0 (same signing key).
+
 ## v1.0.0 — 2026-12-23
 Icons fixed: right size, nothing cut off. Adaptive icons were being zoomed ~36% and
 cropped (Android already expands adaptive layers by 25% internally; v0.2.0 expanded
