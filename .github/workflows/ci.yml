@@ -20,7 +20,7 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew testDebugUnitTest assembleDebug 2>&1 | tee build.log || { echo "=== ERRORS ==="; grep -E '^e:|FAILED|error:' build.log | head -60; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: glasslauncher-debug, path: app/build/outputs/apk/debug/*.apk }
   emulator:
     needs: build
@@ -119,6 +119,6 @@ jobs:
             sleep 4
             adb shell pidof com.yoshi507.glasslauncher
             echo "EMULATOR_SMOKE_OK"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: emulator-screenshots, path: "*.png", if-no-files-found: ignore }
